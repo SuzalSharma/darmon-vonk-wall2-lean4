@@ -1,5 +1,7 @@
 # Explicit Cross-Prime Certificates and Defining Polynomials for Real Quadratic Ring Class Fields via Darmon–Vonk Rigid Meromorphic Cocycles
 
+[![Lean 4 Wall 2 Verification](https://github.com/SuzalSharma/darmon-vonk-wall2-lean4/actions/workflows/lean.yml/badge.svg)](https://github.com/SuzalSharma/darmon-vonk-wall2-lean4/actions/workflows/lean.yml)
+
 A compact, human-readable **Lean 4** formalization certifying explicit cross-prime $p$-adic integrality/factorization laws and defining polynomials (quintics, septics, and a $D_4$ mirror quartic) for real quadratic ring class fields associated with Darmon–Vonk rigid meromorphic cocycles.
 
 This repository accompanies the paper:
@@ -12,7 +14,7 @@ This repository accompanies the paper:
 
 - **Lean 4:** `leanprover/lean4:v4.36.0` (pinned in `lean-toolchain`)
 - **Mathlib:** `v4.36.0` (pinned in `lakefile.toml` and `lake-manifest.json`)
-- **Completeness:** Zero `sorry`, zero `admit`, and zero custom `axiom` declarations across `Bsd389a1/` (intended to depend only on Lean's standard axioms: `propext`, `Classical.choice`, `Quot.sound`).
+- **Completeness:** Zero `sorry`, zero `admit`, and zero custom `axiom` declarations across `Bsd389a1/`. Verified via `lake env lean VerifyWall2.lean` (41 declaration reports from 38 `#print axioms` commands across the 8 Wall 2 modules): every theorem depends only on subsets of Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`), with zero `sorryAx`, `Lean.ofReduceBool`, or `Lean.trustCompiler`.
 
 ## The 8 Verified Wall 2 Modules
 
@@ -58,9 +60,10 @@ lake build \
 lake build
 ```
 
-4. Check for `sorry`, `admit`, or custom `axiom` declarations:
+4. Run the kernel axiom audit across the 8 Wall 2 modules (and optionally scan `Bsd389a1/`):
 
 ```bash
+lake env lean VerifyWall2.lean
 grep -rnE '\b(sorry|admit|axiom)\b' Bsd389a1/
 ```
 

@@ -320,7 +320,7 @@ lake build \
   Bsd389a1.DarmonVonkH1756P7OnlyQuintic \
   Bsd389a1.DarmonVonkH5176P7OnlySeptic
 \end{verbatim}
-and verify the absence of non-standard axioms via \leanid{#print axioms} in Lean~4 (expecting only \leanid{propext}, \leanid{Classical.choice}, and \leanid{Quot.sound}). The \texttt{v1.0.0} software release is publicly archived at \url{https://github.com/SuzalSharma/darmon-vonk-wall2-lean4/releases/tag/v1.0.0} with permanent Zenodo DOI \href{https://doi.org/10.5281/zenodo.25626872}{\nolinkurl{10.5281/zenodo.25626872}} (record \url{https://zenodo.org/records/25626872}).
+and verify the absence of non-standard axioms via \leanid{lake env lean VerifyWall2.lean}. Running \leanid{VerifyWall2.lean} on Lean~4 \leanid{v4.36.0} exits with status~$0$ and executes all 38 \leanid{#print axioms} commands across the eight Wall~2 modules (emitting 41 declaration reports, as three names in \leanid{DarmonVonkH473CrossPrimeP5} resolve in both \leanid{Bsd389a1} and \leanid{Bsd389a1.CrossPrimeP5}); every reported theorem depends only on subsets of the standard Lean~4 axioms \leanid{propext}, \leanid{Classical.choice}, and \leanid{Quot.sound}, with zero occurrences of \leanid{sorryAx}, \leanid{Lean.ofReduceBool}, or \leanid{Lean.trustCompiler}. Continuous integration (\leanid{.github/workflows/lean.yml}) automates building all eight Wall~2 modules and running this axiom audit on pushes and pull requests to \leanid{main}. The \texttt{v1.0.0} software release is publicly archived at \url{https://github.com/SuzalSharma/darmon-vonk-wall2-lean4/releases/tag/v1.0.0} with permanent Zenodo DOI \href{https://doi.org/10.5281/zenodo.25626872}{\nolinkurl{10.5281/zenodo.25626872}} (record \url{https://zenodo.org/records/25626872}).
 
 \begin{thebibliography}{9}
 
