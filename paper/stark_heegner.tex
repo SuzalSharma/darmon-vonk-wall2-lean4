@@ -1,0 +1,265 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\leanid}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\leanlist}[1]{\par\noindent{\footnotesize\textit{Lean~4 declarations:} \texttt{\detokenize{#1}}.}\smallskip}
+\sloppy
+
+\title[Certified Stark--Heegner Points and Gross--Zagier Laws in Lean 4]{%
+Certified Stark--Heegner Points, Dihedral Quartic Bridges, and Gross--Zagier Square-Root Laws on $11\mathrm{a}1$, $17\mathrm{a}1$, and $19\mathrm{a}1$: A Lean~4 Formalization}
+
+\author{Suzal Sharma}
+\address{New Delhi, India}
+\date{December 25, 2026}
+
+\subjclass[2020]{Primary 11G05, 11Y40; Secondary 11R37, 68V15}
+\keywords{Stark--Heegner points, Darmon points, elliptic curves, real quadratic fields, dihedral quartics, Gross--Zagier formula, Lean 4, Mathlib}
+
+\begin{document}
+
+\begin{abstract}
+We present a compact, human-readable \textbf{Lean~4} (v4.36.0, Mathlib v4.36.0) formalization certifying algebraic, arithmetic, and topological properties of Stark--Heegner points and associated real quadratic class fields on the three split-multiplicative elliptic curves of prime conductor $11\mathrm{a}1$, $17\mathrm{a}1$, and $19\mathrm{a}1$. Across seven self-contained modules (all within namespace \leanid{Bsd389a1}, verified by \leanid{VerifyStarkHeegner.lean} with 57 \leanid{#print axioms} checks and zero \leanid{sorry}, \leanid{admit}, or custom \leanid{axiom} declarations), we formally prove: (i) abstract Gross--Zagier height-to-logarithm square-root scaling, geodesic-unit normalization, central vanishing, and odd-prime $\mathrm{Sha}$ square-root factorization laws alongside exact rational tables on $11\mathrm{a}1$, $17\mathrm{a}1$, and $19\mathrm{a}1$; (ii) monicity, irreducibility over $\Q$, exact discriminants, total reality via the intermediate value theorem, and inertness/splitting witnesses for the $D_4$ quartics $f_{145}(X) = X^4 - 11X^2 + 29$, $f_{445}(X) = X^4 - 19X^2 + 89$, and $g_{445,89}(X) = X^4 - 38X^2 + 5$ and the $S_3$ cubic $g_{257}(X) = X^3 - 5X + 3$; (iii) an exact algebraic dihedral bridge linking the two quartic branches of $H_{445}^+$; and (iv) exact Weierstrass verification and Galois negation identities for non-abelian $D_4$ points and 16 rational quadratic-twist trace points across $11\mathrm{a}1$, $17\mathrm{a}1$, and $19\mathrm{a}1$, together with explicit order-$2$ elliptic matrices in $\Gamma_0(17)$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In \cite{Darmon2001}, Darmon introduced \emph{Stark--Heegner points} (also called Darmon points) as a $p$-adic real-quadratic analogue of classical Heegner points on elliptic curves $E/\Q$ of conductor $N = pM$ with multiplicative reduction at $p$. Conjecturally, the local points produced by $p$-adic integration on $\mathcal{H}_p \times \mathcal{H}$ are global algebraic points defined over narrow ring class fields $H_D^+$ of real quadratic fields $K = \Q(\sqrt{D})$ in which $p$ is inert and all primes dividing $M$ split, and their canonical heights obey a Gross--Zagier-type proportionality with central $L$-values \cite{GZ1986}.
+
+This paper is the companion to our formalization of Wall~2 Darmon--Vonk rigid meromorphic cocycle certificates \cite{Sharma2026DV}. Rather than attempting to formalize the analytic $p$-adic integration construction or prove the Birch and Swinnerton-Dyer conjecture, we certify in \textbf{Lean~4} \cite{MU2021} over Mathlib \cite{Mathlib2020} the exact \emph{algebraic} skeleton surrounding Stark--Heegner points on the first three prime-conductor curves:
+\begin{align*}
+E_{11\mathrm{a}1} &: y^2 + y = x^3 - x^2 - 10x - 20 && (N = 11,\; c_E = 5), \\
+E_{17\mathrm{a}1} &: y^2 + xy + y = x^3 - x^2 - x - 14 && (N = 17,\; c_E = 4), \\
+E_{19\mathrm{a}1} &: y^2 + y = x^3 + x^2 - 9x - 15 && (N = 19,\; c_E = 3).
+\end{align*}
+
+\subsection{Summary of Verified Modules}
+
+Table~\ref{tab:modules} lists the seven self-contained modules audited by \leanid{VerifyStarkHeegner.lean}. All declarations reside in namespace \leanid{Bsd389a1}.
+
+\begin{table}[ht]
+\centering
+\caption{The seven verified Stark--Heegner Lean~4 modules in \leanid{Bsd389a1/}.}
+\label{tab:modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\# & Module (\leanid{Bsd389a1.*}) & Curve(s) / Field(s) & Core certified content \\
+\midrule
+1 & \texttt{StarkHeegnerGrossZagierSqrtLaw} & $11\mathrm{a}1, 19\mathrm{a}1$ & Sqrt scaling, normalization, ratio collapse \\
+2 & \texttt{StarkHeegnerOddShaAndVanishing} & $11\mathrm{a}1, 19\mathrm{a}1$ & Vanishing, $|\mathrm{Sha}|=9$ law, $D=2041$ witness \\
+3 & \texttt{StarkHeegnerD4H145Point} & $11\mathrm{a}1$; $H_{145}^+$ & $f_{145}$ props, $P_{D_4}$, $P_{D_4}^\tau$, $P_{145}$, $P_{305}$ \\
+4 & \texttt{StarkHeegner19a1D4H145Point} & $19\mathrm{a}1$; $H_{145}^+, H_{257}^+$ & $P_{D_4}$ on $19\mathrm{a}1$, $g_{257}$, 6 trace points \\
+5 & \texttt{StarkHeegner19a1D4H445Point} & $19\mathrm{a}1$; $H_{445}^+$ & $f_{445}$ props, algebraic-integer $P_{D_4}$, $P_{D_4}^\tau$ \\
+6 & \texttt{StarkHeegner17a1ThreeCurveMilestone} & $17\mathrm{a}1$ & Invariants, $\Gamma_0(17)$ matrices, 7 points, GZ table \\
+7 & \texttt{StarkHeegner17a1D4H445DualBranch} & $17\mathrm{a}1$; $H_{445}^+$ & $g_{445,89}$, dual-branch bridge, $P_{D_4}$, $P_{445}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Base Algebraic Gross--Zagier and \texorpdfstring{$\mathrm{Sha}$}{Sha} Laws}
+\label{sec:laws}
+
+Modules~1 and~2 establish abstract algebraic implications valid over any commutative ring $R$, integral domain $D$, or field $K$, together with exact rational instances.
+
+\begin{theorem}[Height-to-logarithm square-root and normalization laws]
+Let $R$ be a commutative ring, $D$ an integral domain, and $K$ a field.
+\begin{enumerate}
+\item If $c, h_1, h_2, l_1, l_2, m \in R$ satisfy $h_1 = c l_1^2$, $h_2 = c l_2^2$, and $h_1 = m^2 h_2$, then $c\bigl(l_1^2 - (m l_2)^2\bigr) = 0$.
+\item Over $D$, if in addition $c \neq 0$, then $l_1 = m l_2$ or $l_1 = -(m l_2)$.
+\item Over $K$, for nonzero $k_D, k_2, u_D, u_2, L_2$ with $\mathrm{raw} = L_\chi / L_2$,
+\[
+\frac{L_\chi / (k_D u_D)}{L_2 / (k_2 u_2)} = \mathrm{raw} \cdot \frac{k_2 u_2}{k_D u_D}.
+\]
+\end{enumerate}
+\end{theorem}
+\leanlist{height_ratio_sq_identity, log_ratio_pm_sqrt_of_height_ratio, geodesic_unit_normalization_law}
+
+The companion rational tables certify exact perfect-square products $c_E L_{\mathrm{alg}} = m^2$ and ratio-collapse identities for $11\mathrm{a}1$ ($c_E = 5$: $5\cdot 5 = 5^2$, $5\cdot 20 = 10^2$, six ratio collapses) and $19\mathrm{a}1$ ($c_E = 3$: $3\cdot 3 = 3^2$, $3\cdot 12 = 6^2$, $3\cdot 48 = 12^2$, seven ratio collapses).
+\leanlist{gz_sqrt_table_11a1, gz_sqrt_table_19a1, ratio_collapse_11a1, ratio_collapse_19a1}
+
+\begin{theorem}[Central vanishing and odd-prime $\mathrm{Sha}$ factorization]
+Let $D$ be an integral domain and $c \in D \setminus \{0\}$.
+\begin{enumerate}
+\item If $h_1 = c l_1^2$ and $h_1 = 0$, then $l_1 = 0$.
+\item If $h_1 = c l_1^2$, $h_2 = c l_2^2$, $h_1 = (c_E L_{\mathrm{alg}}) h_2$, and $L_{\mathrm{alg}} = 0$, then $l_1 = 0$.
+\item If $h_1 = c l_1^2$, $h_2 = c l_2^2$, and $h_1 = (c_E \cdot c_E s^2) h_2$, then $l_1 = (c_E s) l_2$ or $l_1 = -(c_E s) l_2$.
+\end{enumerate}
+Moreover, the $|\mathrm{Sha}| = 9$ ($s=3$) tables satisfy $5\cdot 45 = 15^2$, $45 = 5\cdot 3^2$ (for $11\mathrm{a}1$) and $3\cdot 27 = 9^2$, $27 = 3\cdot 3^2$ (for $19\mathrm{a}1$), and the cross-curve witness verifies $2041 = 157\cdot 13$, $1937 = 149\cdot 13$ with $157, 149, 13$ prime and $157 \equiv 3 \pmod{11}$, $157 \equiv 5 \pmod{19}$, $13 \equiv 2 \pmod{11}$, $13 \equiv 13 \pmod{19}$.
+\end{theorem}
+\leanlist{log_eq_zero_of_height_eq_zero, log_eq_zero_of_L_alg_eq_zero, log_ratio_sha_factorization, gz_odd_sha_table_11a1, gz_odd_sha_table_19a1, cross_curve_D2041_witness}
+
+\section{Defining Polynomials for \texorpdfstring{$H_{145}^+$}{H145+}, \texorpdfstring{$H_{257}^+$}{H257+}, and \texorpdfstring{$H_{445}^+$}{H445+}}
+\label{sec:fields}
+
+Every defining polynomial below is monic in $\Z[X]$, proved irreducible over $\F_\ell$ ($\ell \in \{2, 3\}$) by exhaustive root and quadratic-factor elimination, lifted to $\Z[X]$ and $\Q[X]$ via Gauss's lemma, and proved totally real via Lean's \leanid{intermediate_value_Icc} and \leanid{intermediate_value_Icc'}. Table~\ref{tab:fields} summarizes their invariants.
+
+\begin{table}[ht]
+\centering
+\caption{Certified Hilbert class field defining polynomials across Modules~3--5 and~7.}
+\label{tab:fields}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Symbol & Polynomial $\in \Z[X]$ & Exact discriminant & Irred.\ $\ell$ & Real-root sample grid \\
+\midrule
+$f_{145}$ & $X^4 - 11X^2 + 29$ & $11600 = 2^4 \cdot 5^2 \cdot 29$ & $3$ & $\{-3, -\frac{5}{2}, -2, 2, \frac{5}{2}, 3\}$ \\
+$g_{257}$ & $X^3 - 5X + 3$ & $257$ (prime) & $2$ & $\{-3, -2, 0, 1, 2\}$ \\
+$f_{445}$ & $X^4 - 19X^2 + 89$ & $35600 = 2^4 \cdot 5^2 \cdot 89$ & $3$ & $\{-4, -3, -2, 2, 3, 4\}$ \\
+$g_{445,89}$ & $X^4 - 38X^2 + 5$ & $162222080 = 2^{12} \cdot 5 \cdot 89^2$ & $3$ & $\{-7, -6, -1, 0, 1, 6, 7\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Additional congruence witnesses certify $145 \equiv 2 \pmod{11}$ (\leanid{f145_discriminant_value}), $145 \equiv 12 \pmod{19}$ and $257 \equiv 10 \pmod{19}$ (\leanid{g257_disc_and_inert_19}), $445 = 5\cdot 89$ with $89$ prime and $445 \equiv 8 \pmod{19}$ (\leanid{f445_discriminant_value}), and for $g_{445,89}$ at $p=17$: $89 \equiv 2^2 \pmod{17}$, while neither $5$ nor $19 + 4 = 23$ is a square in $\F_{17}$ (\leanid{g445_89_discriminant_and_p17_split}).
+\leanlist{f145_irreducible_rat, f145_totally_real, f145_discriminant_value, g257_irreducible_rat, g257_totally_real, g257_disc_and_inert_19, f445_irreducible_rat, f445_totally_real, f445_discriminant_value, g445_89_irreducible_rat, g445_89_totally_real, g445_89_discriminant_and_p17_split}
+
+\section{Non-Abelian \texorpdfstring{$D_4$}{D4} Points and the \texorpdfstring{$H_{445}^+$}{H445+} Dual-Branch Bridge}
+\label{sec:d4}
+
+Let $K$ be any field of characteristic zero.
+
+\subsection{\texorpdfstring{$D_4$}{D4} Points on \texorpdfstring{$E_{11\mathrm{a}1}$}{E11a1} and \texorpdfstring{$E_{19\mathrm{a}1}$}{E19a1} over \texorpdfstring{$H_{145}^+$}{H145+}}
+
+Let $s_5, r_+, r_- \in K$ satisfy $s_5^2 = 5$, $r_+^2 = (11 + s_5)/2$, and $r_-^2 = (11 - s_5)/2$. Then $r_\pm^4 - 11 r_\pm^2 + 29 = 0$, and the following points satisfy their respective Weierstrass equations (with Galois negation $y + y' = -1$):
+\begin{align*}
+E_{11\mathrm{a}1}:\quad
+x_\pm &= \frac{11 \mp s_5}{2}, &
+y_\pm &= \frac{-1 + \frac{13 \mp 5 s_5}{2}\, r_\pm}{2}, \\
+E_{19\mathrm{a}1}:\quad
+x_\pm &= \frac{547 \pm 223 s_5}{8}, &
+y_\pm &= \frac{-1 + \frac{4611 \pm 2109 s_5}{8}\, r_\pm}{2}.
+\end{align*}
+\leanlist{P_D4_on_E11a1, P_D4_tau_on_E11a1, P_D4_galois_negation, P_D4_on_E19a1, P_D4_tau_on_E19a1, P_D4_19a1_galois_negation}
+
+\subsection{The \texorpdfstring{$H_{445}^+$}{H445+} Dual-Branch Bridge Across \texorpdfstring{$E_{19\mathrm{a}1}$}{E19a1} and \texorpdfstring{$E_{17\mathrm{a}1}$}{E17a1}}
+
+\begin{theorem}[Dihedral dual-branch bridge for $H_{445}^+$]
+Let $s_5, s_{89}, r_+, r_- \in K$ satisfy $s_5^2 = 5$, $s_{89}^2 = 89$, $2 r_+^2 = 19 + s_5$, $2 r_-^2 = 19 - s_5$, and $r_+ r_- = s_{89}$. Put $u_+ = r_+ + r_-$ and $u_- = r_+ - r_-$. Then:
+\[
+u_\pm^2 = 19 \pm 2 s_{89}, \qquad u_+ u_- = s_5, \qquad g_{445,89}(u_\pm) = 0, \qquad f_{445}(r_\pm) = 0.
+\]
+\end{theorem}
+\leanlist{H445_dihedral_dual_branch_bridge}
+
+Using the two branches $r_\pm$ and $u_\pm$, Modules~5 and~7 certify:
+\begin{align*}
+E_{19\mathrm{a}1}:\quad
+x_\pm &= 7 \pm s_5, &
+y_\pm &= \frac{-1 + \frac{23 \pm 5 s_5}{2}\, r_\pm}{2} && (y + y' = -1), \\
+E_{17\mathrm{a}1}:\quad
+x_\pm &= \frac{487 \pm 29 s_{89}}{8}, &
+y_\pm &= \frac{-x_\pm - 1 + \frac{447 \mp 111 s_{89}}{2}\, u_\pm}{2} && (y + y' + x + 1 = 0).
+\end{align*}
+Notably, the $x$-coordinates $7 \pm s_5$ on $E_{19\mathrm{a}1}$ are pure algebraic integers.
+\leanlist{P_D4_H445_on_E19a1, P_D4_H445_tau_on_E19a1, P_D4_H445_galois_negation, P_D4_17a1_H445_on_E17a1, P_D4_17a1_H445_tau_on_E17a1, P_D4_17a1_H445_galois_negation}
+
+\section{The Three-Curve Milestone on \texorpdfstring{$17\mathrm{a}1$}{17a1} and Trace Points}
+\label{sec:points}
+
+Module~6 records the Weierstrass invariants of $E_{17\mathrm{a}1}$ ($17$ prime, $33^3 - 12015^2 = 1728(-83521)$, $-83521 = -17^4$, $-12015 \equiv 33\cdot 13 \pmod{17}$, $13 \equiv 8^2 \pmod{17}$), verifies that
+\[
+G_1 = \begin{pmatrix} 4 & -1 \\ 17 & -4 \end{pmatrix}, \qquad
+G_4 = \begin{pmatrix} 13 & -10 \\ 17 & -13 \end{pmatrix} \in \Gamma_0(17)
+\]
+satisfy $\det(G_i) = 1$ and $G_i^2 = -I_2$, and proves the $c_E = 4$ Gross--Zagier table ($4\cdot 4 = 4^2$, $4\cdot 16 = 8^2$, and two ratio collapses).
+\leanlist{curve_17a1_invariants, gamma0_17_order2_matrices, gz_sqrt_table_17a1}
+
+Table~\ref{tab:points} collects all 16 verified quadratic-twist trace points on $E_{11\mathrm{a}1}$, $E_{19\mathrm{a}1}$, and $E_{17\mathrm{a}1}$ (where $s_D \in K$ satisfies $s_D^2 = D$ in any characteristic-zero field $K$).
+
+\begin{table}[ht]
+\centering
+\caption{Exact quadratic-twist Stark--Heegner trace points verified across Modules~3, 4, 6, and~7.}
+\label{tab:points}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Curve & $D$ & $x$ & $y$ (with $s_D^2 = D$) \\
+\midrule
+$11\mathrm{a}1$ & $145$ & $39989/6480$ & $(-1 + (1040879/583200)\,s_{145})/2$ \\
+$11\mathrm{a}1$ & $305$ & $1389/80$ & $(-1 + (6307/800)\,s_{305})/2$ \\
+\midrule
+$19\mathrm{a}1$ & $60$ & $177592727/5304500$ & $(-1 + (1380972233981/27318175000)\,s_{60})/2$ \\
+$19\mathrm{a}1$ & $65$ & $460138373/2979920$ & $(-1 + (2745872872863/5751245600)\,s_{65})/2$ \\
+$19\mathrm{a}1$ & $88$ & $3529/1078$ & $(-1 + (44589/166012)\,s_{88})/2$ \\
+$19\mathrm{a}1$ & $105$ & $7874327/1485260$ & $(-1 + (11190422471/5354362300)\,s_{105})/2$ \\
+$19\mathrm{a}1$ & $145$ & $1075481/332820$ & $(-1 + (21153953/214668900)\,s_{145})/2$ \\
+$19\mathrm{a}1$ & $257$ & $5346637/2313$ & $(-1 + (24731166337/1783323)\,s_{257})/2$ \\
+\midrule
+$17\mathrm{a}1$ & $5$ & $594003/101761$ & $(-x - 1 + (363421474/32461759)\,s_{5})/2$ \\
+$17\mathrm{a}1$ & $12$ & $29/6$ & $(-x - 1 + (185/36)\,s_{12})/2$ \\
+$17\mathrm{a}1$ & $24$ & $131/12$ & $(-x - 1 + (1015/72)\,s_{24})/2$ \\
+$17\mathrm{a}1$ & $28$ & $5231/1134$ & $(-x - 1 + (439205/142884)\,s_{28})/2$ \\
+$17\mathrm{a}1$ & $29$ & $5091/1225$ & $(-x - 1 + (104414/42875)\,s_{29})/2$ \\
+$17\mathrm{a}1$ & $37$ & $4303315/974169$ & $(-x - 1 + (2357442650/961504803)\,s_{37})/2$ \\
+$17\mathrm{a}1$ & $41$ & $722689/262400$ & $(-x - 1 + (36833313/430336000)\,s_{41})/2$ \\
+$17\mathrm{a}1$ & $445$ & $301/64$ & $(-1460 + 205\,s_{445})/512$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\leanlist{P_145_on_E11a1, P_305_on_E11a1, P_60_on_E19a1, P_65_on_E19a1, P_88_on_E19a1, P_105_on_E19a1, P_145_on_E19a1, P_257_on_E19a1, P_5_on_E17a1, P_12_on_E17a1, P_24_on_E17a1, P_28_on_E17a1, P_29_on_E17a1, P_37_on_E17a1, P_41_on_E17a1, P_445_trace_on_E17a1}
+
+\section{Scope, Reproducibility, and Axiom Audit}
+
+Precision about what is certified is essential for refereeing:
+\begin{itemize}
+\item \textbf{Certified in Lean~4:} Every algebraic Gross--Zagier/$\mathrm{Sha}$ implication, Weierstrass equation, Galois negation identity, $\Gamma_0(17)$ matrix relation, polynomial irreducibility proof ($\F_\ell$, $\Z$, $\Q$), discriminant formula, congruence witness, dual-branch bridge, and IVT real-root separation stated above is kernel-checked.
+\item \textbf{Not formalized inside these modules:} The analytic $p$-adic integration construction of Stark--Heegner points on $\mathcal{H}_p \times \mathcal{H}$ \cite{Darmon2001}, their analytic Néron--Tate heights, and the Birch and Swinnerton-Dyer conjecture itself lie outside the scope of these modules.
+\end{itemize}
+
+The Lean~4 source files are pinned to \leanid{leanprover/lean4:v4.36.0} and Mathlib \leanid{v4.36.0} and are hosted at \url{https://github.com/SuzalSharma/darmon-vonk-wall2-lean4} (branch \leanid{paper2/stark-heegner}). A syntactic scan of all seven \leanid{StarkHeegner*.lean} files confirms zero occurrences of \leanid{sorry}, \leanid{admit}, or custom \leanid{axiom} declarations. Running \leanid{lake env lean VerifyStarkHeegner.lean} exited with status~$0$ ($36$\,s), confirming that all 57 headline theorems depend strictly on subsets of Lean's standard axioms (\leanid{propext}, \leanid{Classical.choice}, \leanid{Quot.sound}), with zero \leanid{sorryAx}, \leanid{Lean.ofReduceBool}, or \leanid{Lean.trustCompiler}.
+
+\begin{thebibliography}{9}
+
+\bibitem{Darmon2001}
+H.~Darmon,
+\emph{Integration on $\mathcal{H}_p \times \mathcal{H}$ and arithmetic applications},
+Ann.\ of Math.\ (2) \textbf{154} (2001), no.~3, 589--639.
+
+\bibitem{GZ1986}
+B.~H.~Gross and D.~B.~Zagier,
+\emph{Heegner points and derivatives of $L$-series},
+Invent.\ Math.\ \textbf{84} (1986), no.~2, 225--320.
+
+\bibitem{MU2021}
+L.~de Moura and S.~Ullrich,
+\emph{The Lean~4 theorem prover and programming language},
+in \emph{Automated Deduction -- CADE 28}, LNCS \textbf{12699}, Springer (2021), 625--635.
+
+\bibitem{Mathlib2020}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM (2020), 367--381.
+
+\bibitem{Sharma2026DV}
+S.~Sharma,
+\emph{Explicit cross-prime certificates and defining polynomials for real quadratic ring class fields via Darmon--Vonk rigid meromorphic cocycles: A Lean~4 formalization},
+v1.0.0 software release, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25626872}{doi:10.5281/zenodo.25626872}.
+
+\end{thebibliography}
+
+\end{document}
