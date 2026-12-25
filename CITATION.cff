@@ -17,6 +17,5 @@ keywords:
   - ring class fields
   - explicit class field theory
   - computational number theory
-# After publishing the public GitHub repository and minting the Zenodo DOI for v1.0.0, uncomment and fill in:
-# repository-code: "https://github.com/<username>/<repo>"
-# doi: "10.5281/zenodo.<id>"
+repository-code: "https://github.com/SuzalSharma/darmon-vonk-wall2-lean4"
+doi: "10.5281/zenodo.25626872"
