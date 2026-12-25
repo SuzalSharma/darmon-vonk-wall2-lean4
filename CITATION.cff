@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or its certificates in your research, please cite it using the metadata below."
+title: "Explicit Cross-Prime Certificates and Defining Polynomials for Real Quadratic Ring Class Fields via Darmon–Vonk Rigid Meromorphic Cocycles: A Lean 4 Formalization"
+type: software
+authors:
+  - family-names: Sharma
+    given-names: Suzal
+version: 1.0.0
+date-released: 2026-12-25
+license: MIT
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - Darmon-Vonk cocycles
+  - real quadratic fields
+  - ring class fields
+  - explicit class field theory
+  - computational number theory
+# After publishing the public GitHub repository and minting the Zenodo DOI for v1.0.0, uncomment and fill in:
+# repository-code: "https://github.com/<username>/<repo>"
+# doi: "10.5281/zenodo.<id>"

@@ -1,0 +1,349 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\leanid}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\leanlist}[1]{\par\noindent{\footnotesize\textit{Lean~4 declarations:} \texttt{\detokenize{#1}}.}\smallskip}
+\sloppy
+
+\title[Explicit Real Quadratic Ring Class Fields in Lean 4]{%
+Explicit Cross-Prime Certificates and Defining Polynomials for Real Quadratic Ring Class Fields via Darmon--Vonk Rigid Meromorphic Cocycles: A Lean 4 Formalization}
+
+\author{Suzal Sharma}
+\address{New Delhi, India}
+\date{December 25, 2026}
+
+\subjclass[2020]{Primary 11R37, 11Y40; Secondary 11F67, 68V15}
+\keywords{Darmon--Vonk cocycles, rigid meromorphic cocycles, real quadratic fields, ring class fields, explicit class field theory, Lean 4, Mathlib}
+
+\begin{document}
+
+\begin{abstract}
+We present a compact, human-readable \textbf{Lean 4} (v4.36.0, Mathlib v4.36.0) formalization certifying explicit algebraic identities for real quadratic ring class fields arising from Darmon--Vonk rigid meromorphic cocycles at primes $p \in \{3, 5, 7\}$. Across eight verified modules (together with four direct prerequisite modules), we formally prove: (i) cross-prime vanishing and exact leading-coefficient prime factorizations linking $p = 3$, $p = 5$, and $p = 7$ singular moduli on the fields $H_{473}$ ($D = 473$), $H_{4757}^+$ ($D = 4757$), $H_{817}^+$ ($D = 817$), and $H_{11021}^+$ ($D = 11021$); (ii) monicity, irreducibility over $\Q$, exact discriminants via cleared-denominator Euclidean resultant chains, total reality via the intermediate value theorem, and prime-visibility congruence witnesses for the monogenic-unit quintic $H_{817}^+$, the $p=5$-only cyclic septic $H_{4348}^+$, the $p=7$-only cyclic quintic $H_{1756}^+$ (including its $U_7$ resolvent identity), and the $p=7$-only cyclic septic $H_{5176}^+$; and (iii) the corresponding properties for the $D_4$ mirror quartic $g_4^*(X) = X^4 - 2X^3 - 6X^2 + 7X - 1$ associated with $H_{689}^+$. A syntactic audit of \leanid{Bsd389a1/} confirms zero \leanid{sorry}, zero \leanid{admit}, and zero custom \leanid{axiom} declarations.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In their foundational work \cite{DV2021}, Darmon and Vonk introduced \emph{rigid meromorphic cocycles} for the $p$-arithmetic groups $\SL_2(\Z[1/p])$, providing a $p$-adic real-quadratic analogue of the classical theory of singular moduli for imaginary quadratic fields. The values of such cocycles at real multiplication (RM) points $\tau \in \mathcal{H}_p$ are conjectured to lie in narrow ring class fields of the associated real quadratic fields $K = \Q(\sqrt{D})$ where $p$ is inert, and their minimal polynomials exhibit remarkable prime-factorization patterns reminiscent of the Gross--Zagier formula for differences of classical singular moduli \cite{GZ1985}.
+
+While recent large-scale automated proof exports have targeted the \emph{weak} Birch and Swinnerton-Dyer rank conjecture over $\Q$, the exact strong BSD leading-coefficient formula remains open, and explicit real quadratic class field constructions via Darmon--Vonk rigid meromorphic cocycles are untouched by such rank-focused efforts. This paper takes the opposite, certificate-driven approach: rather than a sprawling automated proof export, we present a compact, human-readable \textbf{Lean 4} formalization \cite{MU2021} certifying concrete algebraic, arithmetic, and topological properties of eight core ``Wall~2'' Darmon--Vonk modules over Mathlib \cite{Mathlib2020}.
+
+\subsection{Summary of Verified Modules}
+
+Although the parent Lean library is named \leanid{Bsd389a1}, this article is strictly about explicit real quadratic class field certificates and Darmon--Vonk singular-modulus polynomials. Table~\ref{tab:modules} indexes the eight modules formalized here and their four direct transitive dependencies within the library.
+
+\begin{table}[ht]
+\centering
+\caption{The eight verified Wall~2 Darmon--Vonk Lean~4 modules in \leanid{Bsd389a1/}.}
+\label{tab:modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\# & Module (\leanid{Bsd389a1.*}) & $D$ and prime(s) & Core certified content \\
+\midrule
+1 & \texttt{DarmonVonkH473CrossPrimeP5} & $D=473$, $p=3,5$ & 6-way isomorphism, lc factors, cubic discs \\
+2 & \texttt{DarmonVonkH4757CrossPrimeP5} & $D=4757$, $p=3,5$ & $D_5$ quintic cross-prime isomorphism, lc factors \\
+3 & \texttt{DarmonVonkH817CrossPrimeP7} & $D=817$, $p=7$ & $J_7^+(5,817)$ identity; $H_{689}^+$ mirror quartic \\
+4 & \texttt{DarmonVonkH11021CrossPrimeP7} & $D=11021$, $p=7$ & Degree-14 $D_7$ $J_7^+(5,11021)$ identity, lc factors \\
+5 & \texttt{DarmonVonkH817MonogenicQuintic} & $D=817$, $p=5$-only & Monogenic-unit quintic, disc, total reality \\
+6 & \texttt{DarmonVonkH4348Septic} & $D=4348$, $p=5$-only & Cyclic septic $D_7$, disc, total reality \\
+7 & \texttt{DarmonVonkH1756P7OnlyQuintic} & $D=1756$, $p=7$-only & Cyclic quintic $D_5$, $U_7$ resolvent, lc witness \\
+8 & \texttt{DarmonVonkH5176P7OnlySeptic} & $D=5176$, $p=7$-only & Cyclic septic $D_7$, disc, Gross--Zagier witness \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The four direct prerequisite modules imported by Modules~1--4 are
+\leanid{DarmonVonkH473Isomorphism},
+\leanid{DarmonVonkH4757Quintic},
+\leanid{DarmonVonkH689Quartic}, and
+\leanid{DarmonVonkH11021Septic}.
+
+\section{Formal Verification Methodology}
+
+Every claim in Sections~\ref{sec:crossprime} and~\ref{sec:generators} is proved inside Lean~4 (\leanid{leanprover/lean4:v4.36.0}) over Mathlib (\leanid{v4.36.0}) using four elementary, completely transparent proof patterns:
+
+\begin{enumerate}
+\item \textbf{Power-reduction certificates.} To prove that a singular-modulus polynomial $F(y) \in \Z[y]$ of degree $d \in \{3, 5, 7\}$ vanishes at $y = N(t)/M \in K$ for any root $t$ of a monic defining polynomial $g(t) = 0$ over any field $K$ of characteristic zero, the module defines explicit reduced remainders $r_k(t)$ of degree $< d$ with quotient witnesses satisfying $N(t) r_{k-1}(t) = g(t) q_k(t) + r_k(t)$, reducing $F(N(t)/M) = 0$ to polynomial ring normalization (\leanid{field_simp}, \leanid{ring_nf}, \leanid{linear_combination}).
+\item \textbf{Irreducibility by reduction modulo $2$ or $3$.} For each monic $f \in \Z[X]$ of degree $d \in \{4, 5, 7\}$, a helper lemma proves that irreducibility of $f \bmod \ell$ ($\ell \in \{2, 3\}$) implies irreducibility in $\Z[X]$, and Gauss's lemma lifts this to $\Q[X]$. Absence of roots is checked exhaustively via \leanid{fin_cases}/\leanid{decide}, and absence of degree-$2$ (and, for septics, degree-$3$) factors is proved by explicit Euclidean division remainders over $\F_\ell$.
+\item \textbf{Exact discriminants via Euclidean resultant chains.} For quartics and cubics, explicit formulas (\leanid{cubicDisc}, \leanid{quarticDisc689}) are evaluated directly by \leanid{norm_num}. For quintics and septics, the exact discriminant is certified via a cleared-denominator Euclidean resultant sequence relating $f$ and $f' = \mathrm{derivative}(f)$, producing an exact identity $\mathrm{disc}(f) = (-1)^{d(d-1)/2} \mathrm{Res}(f, f')$.
+\item \textbf{Total reality via the intermediate value theorem.} Each polynomial of degree $d$ is evaluated at $d+1$ rational sample points with strictly alternating signs; continuity plus Lean's \leanid{intermediate_value_Icc} and \leanid{intermediate_value_Icc'} yields $d$ strictly ordered real roots $r_1 < r_2 < \dots < r_d$.
+\end{enumerate}
+
+Notice that every prime factorization and primality assertion is checked directly by \leanid{norm_num} inside the Lean kernel without external oracles.
+
+\section{Cross-Prime Singular-Modulus Certificates}
+\label{sec:crossprime}
+
+We record the exact theorems formalized in Modules~1--4.
+
+\subsection{Six-Way Cross-Prime \texorpdfstring{($p=3,5$)}{(p=3,5)} Isomorphism for \texorpdfstring{$H_{473}$}{H473}}
+
+In \leanid{DarmonVonkH473CrossPrimeP5.lean} (namespace \leanid{Bsd389a1.CrossPrimeP5}), the cubic generator is $g_{473}(t) = t^3 - 5t^2 + 1$. Define the two $p = 5$ singular-modulus cubics
+\begin{align*}
+f_{5,+}^{(473)}(y) &= 4256827002909\,y^3 + 7757387472042\,y^2 - 7768528409668\,y - 14792790567176, \\
+f_{5,-}^{(473)}(y) &= 8881527944341\,y^3 - 10263963176142\,y^2 - 17001211361732\,y + 11236044452376,
+\end{align*}
+and the rational maps
+\begin{align*}
+y_{5,+}(t) &= \frac{-10056182 - 245349280\,t + 44762880\,t^2}{75640617}, \\
+y_{5,-}(t) &= \frac{518510738 + 4868700800\,t - 970303600\,t^2}{1420362697}.
+\end{align*}
+
+\begin{theorem}[Cross-prime isomorphism for $H_{473}$]
+Let $K$ be a field of characteristic zero and $t \in K$ satisfy $g_{473}(t) = 0$. Then:
+\begin{enumerate}
+\item $f_{5,+}^{(473)}(y_{5,+}(t)) = 0$ and $f_{5,-}^{(473)}(y_{5,-}(t)) = 0$, simultaneously with the four $p=3$ cocycles $f_5, f_8, f_{5,-}, f_{8,-}$ imported from \leanid{DarmonVonkH473Isomorphism} and their compatibility maps.
+\item The leading coefficients and map denominators factor as
+\begin{align*}
+4256827002909 &= 3^4 \cdot 13^3 \cdot 37^2 \cdot 101 \cdot 173, &
+75640617 &= 3^2 \cdot 13 \cdot 37 \cdot 101 \cdot 173, \\
+8881527944341 &= 13^5 \cdot 37^2 \cdot 101 \cdot 173, &
+1420362697 &= 13^3 \cdot 37 \cdot 101 \cdot 173.
+\end{align*}
+\item Their cubic discriminants satisfy
+\begin{align*}
+\mathrm{disc}\bigl(f_{5,+}^{(473)}\bigr) &= 473 \cdot 1008611804839798149120000^2, \\
+\mathrm{disc}\bigl(f_{5,-}^{(473)}\bigr) &= 473 \cdot 25108259537938253248000000^2.
+\end{align*}
+\end{enumerate}
+\end{theorem}
+\leanlist{sixway_H473_cross_prime_isomorphism, lc_f5p_473_factor, lc_f5m_473_factor, disc_f5p_473, disc_f5m_473}
+
+\subsection{Cross-Prime \texorpdfstring{($p=3 \leftrightarrow p=5$)}{(p=3,5)} Isomorphism for \texorpdfstring{$H_{4757}^+$}{H4757+} (\texorpdfstring{$D_5$}{D5} Quintic)}
+
+In \leanid{DarmonVonkH4757CrossPrimeP5.lean}, let
+\[
+g_5(t) = t^5 + 2t^4 - 17t^3 - 2t^2 + 36t - 16
+\]
+be the cyclic quintic generator of $H_{4757}^+$ imported from \leanid{DarmonVonkH4757Quintic}. Define
+\begin{align*}
+f_{3,+}^{(4757)}(y) &= 65497625935068102863504\,y^5 - 55583813365796632752400\,y^4 \\
+&\quad - 302596412751767866096885\,y^3 + 140809136998297014877215\,y^2 \\
+&\quad + 328847508402729717950865\,y + 37994531541103431317637, \\
+f_{5,+}^{(4757)}(y) &= 69513671161806160200859953\,y^5 - 24589949031489826525419906\,y^4 \\
+&\quad - 244884138210770162172444952\,y^3 - 13951776298727235223617680\,y^2 \\
+&\quad + 123166135555872525444657232\,y - 15391386045924386713265056,
+\end{align*}
+with rational maps $y_{3,+}^{(4757)}(t) = N_3(t) / 579630137745184496$ and $y_{5,+}^{(4757)}(t) = N_5(t) / 515729789681543177019$, where
+\begin{align*}
+N_3(t) &= 591889717852172472 - 1153922555510249090\,t - 325048343363491965\,t^2 \\
+&\quad + 166234574487787570\,t^3 + 35219313882446585\,t^4, \\
+N_5(t) &= -871221059047796224290 + 403943316327028369760\,t + 554067150609389230080\,t^2 \\
+&\quad - 68939782792393692352\,t^3 - 32404903105116537440\,t^4.
+\end{align*}
+
+\begin{theorem}[Cross-prime isomorphism for $H_{4757}^+$]
+For any field $K$ of characteristic zero and any $t \in K$ with $g_5(t) = 0$,
+\[
+f_{3,+}^{(4757)}\bigl(y_{3,+}^{(4757)}(t)\bigr) = 0 \quad\text{and}\quad f_{5,+}^{(4757)}\bigl(y_{5,+}^{(4757)}(t)\bigr) = 0.
+\]
+Moreover,
+\begin{align*}
+65497625935068102863504 &= 2^4 \cdot 17^4 \cdot 23^2 \cdot 47 \cdot 127 \cdot 257 \cdot 283 \cdot 457 \cdot 467, \\
+69513671161806160200859953 &= 3^2 \cdot 149 \cdot 173 \cdot 179^2 \cdot 181 \cdot 251^2 \cdot 389 \cdot 1109 \cdot 1901, \\
+515729789681543177019 &= 3 \cdot 149 \cdot 173 \cdot 179 \cdot 181 \cdot 251 \cdot 389 \cdot 1109 \cdot 1901.
+\end{align*}
+\end{theorem}
+\leanlist{cross_prime_D5_H4757_isomorphism, lc_f3p_4757_factor, lc_f5p_4757_factor}
+
+\subsection{Cross-Prime \texorpdfstring{$p=7$}{p=7} Quintic on \texorpdfstring{$H_{817}^+$}{H817+} and \texorpdfstring{$D_4$}{D4} Mirror Quartic for \texorpdfstring{$H_{689}^+$}{H689+}}
+
+In \leanid{DarmonVonkH817CrossPrimeP7.lean}, Part~A certifies the $p = 7$ ($\SL_2(\Z[1/7])$, $U_7$) quintic
+\begin{align*}
+f_{7,+}^{(817)}(y) &= 10283476551751\,y^5 + 6098295876803\,y^4 - 46229207968463\,y^3 \\
+&\quad - 19237873256189\,y^2 + 42559736037686\,y - 2960056928417
+\end{align*}
+on the monogenic quintic $g_{5,817}(t) = t^5 + t^4 - 6t^3 - 5t^2 + 3t + 1$ via
+\[
+y_{7,+}^{(817)}(t) = \frac{-20906333983 - 108240727941\,t - 36485618382\,t^2 + 12435681528\,t^3 + 7450186401\,t^4}{60848973679}.
+\]
+
+\begin{theorem}[Cross-prime $p=7$ quintic for $H_{817}^+$]
+For any field $K$ of characteristic zero and any $t \in K$ with $g_{5,817}(t) = 0$, we have $f_{7,+}^{(817)}(y_{7,+}^{(817)}(t)) = 0$. Furthermore,
+\begin{align*}
+10283476551751 &= 13^3 \cdot 53 \cdot 67 \cdot 97 \cdot 107 \cdot 127, \\
+60848973679 &= 13 \cdot 53 \cdot 67 \cdot 97 \cdot 107 \cdot 127.
+\end{align*}
+\end{theorem}
+\leanlist{f7p_817_y7p_of_t_eq_zero, lc_f7p_817_factor}
+
+Part~B of the same module formalizes the $D_4$ mirror quartic $g_4^*(X) = X^4 - 2X^3 - 6X^2 + 7X - 1$ associated with $H_{689}^+$ discovered at $p = 7$.
+
+\begin{theorem}[$D_4$ mirror quartic for $H_{689}^+$]
+The polynomial $g_4^*(X) = X^4 - 2X^3 - 6X^2 + 7X - 1 \in \Z[X]$ is monic of degree~$4$ with constant term $-1$ (hence every root in any commutative ring is a unit), reduces modulo~$2$ to the irreducible polynomial $X^4 + X + 1 \in \F_2[X]$ (hence is irreducible over $\Z$ and $\Q$), has discriminant $36517 = 53^2 \cdot 13$ with $13, 53$ prime, and has four distinct real roots separated by $\{-3, 0, \frac{1}{2}, 1, 4\}$.
+\end{theorem}
+\leanlist{g4_mirror_root_isUnit, g4_mirror_irreducible_rat, g4_mirror_discriminant, g4_mirror_totally_real}
+
+\subsection{Degree-14 Cyclic Septic \texorpdfstring{($D_7$)}{(D7)} Cross-Prime \texorpdfstring{$p=7$}{p=7} Modulus \texorpdfstring{$J_7^+(5, 11021)$}{J7+(5,11021)}}
+
+In \leanid{DarmonVonkH11021CrossPrimeP7.lean}, let
+\[
+g_7(t) = t^7 + 3t^6 - 30t^5 - 66t^4 + 256t^3 + 370t^2 - 539t - 331
+\]
+be the canonical septic imported from \leanid{DarmonVonkH11021Septic}, and define
+\begin{align*}
+f_{7,+}^{(11021)}(y) &= 790538536157184\,y^7 + 281166489769984\,y^6 - 2573673064366564\,y^5 \\
+&\quad - 1087299317108920\,y^4 + 952619055365315\,y^3 + 320554619045377\,y^2 \\
+&\quad - 2721799010088\,y - 3504321009612,
+\end{align*}
+with rational map $y_{7,+}^{(11021)}(t) = N_{7}(t) / 33968452725504$, where
+\begin{align*}
+N_{7}(t) &= 22979899933798 + 39526972093935\,t - 1611543607015\,t^2 \\
+&\quad - 5884094405135\,t^3 - 436489250975\,t^4 + 181692948655\,t^5 + 21764199085\,t^6.
+\end{align*}
+
+\begin{theorem}[Cross-prime $p=7$ septic modulus for $H_{11021}^+$]
+For any field $K$ of characteristic zero and any $t \in K$ with $g_7(t) = 0$, we have $f_{7,+}^{(11021)}(y_{7,+}^{(11021)}(t)) = 0$. Moreover, $11021 \equiv 2 \pmod{3}$, $11021 \equiv 3 \pmod{7}$, and
+\begin{align*}
+790538536157184 &= 2^{16} \cdot 3^2 \cdot 53 \cdot 193 \cdot 283 \cdot 463, \\
+33968452725504 &= 2^8 \cdot 3^2 \cdot 11 \cdot 53 \cdot 193 \cdot 283 \cdot 463.
+\end{align*}
+\end{theorem}
+\leanlist{f7p_11021_y7p_of_t_eq_zero, lc_f7p_11021_factor}
+
+\section{Monogenic and Prime-Isolated Defining Polynomials}
+\label{sec:generators}
+
+Table~\ref{tab:generators} summarizes the four defining polynomials certified in Modules~5--8, including their discriminants, reduction primes used for irreducibility, and the rational sample grids certifying total reality.
+
+\begin{table}[ht]
+\centering
+\caption{Certified defining polynomials, discriminants, and total-reality grids in Modules~5--8.}
+\label{tab:generators}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Field & Degree & Exact discriminant & Irred.\ mod $\ell$ / IVT grid \\
+\midrule
+$H_{817}^+$ ($p=5$-only) & $5$ & $667489 = 817^2 = 19^2 \cdot 43^2$ & $\ell=2$;\; $\{-3,-2,-1,0,1,3\}$ \\
+$H_{4348}^+$ ($p=5$-only) & $7$ & $2104304440115200 = 160^2 \cdot 4348^3$ & $\ell=3$;\; $\{-4,-2,-\frac{3}{2},-\frac{5}{4},-1,1,3,4\}$ \\
+$H_{1756}^+$ ($p=7$-only) & $5$ & $197346304 = 8^2 \cdot 1756^2 = 2^{10} \cdot 439^2$ & $\ell=3$;\; $\{-3,-2,-1,1,3,4\}$ \\
+$H_{5176}^+$ ($p=7$-only) & $7$ & $2271970783657984 = 128^2 \cdot 5176^3$ & $\ell=3$;\; $\{-4,-3,-2,-\frac{1}{2},\frac{1}{4},\frac{1}{2},3,4\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Monogenic-Unit Quintic for \texorpdfstring{$H_{817}^+$}{H817+}}
+
+In \leanid{DarmonVonkH817MonogenicQuintic.lean}, define $g_{5,817}(X) = X^5 + X^4 - 6X^3 - 5X^2 + 3X + 1 \in \Z[X]$.
+
+\begin{theorem}[Monogenic-unit quintic for $H_{817}^+$]
+$g_{5,817}$ is monic of degree~$5$ with constant term $1$ (every root in any commutative ring is a unit), reduces modulo~$2$ to the irreducible polynomial $X^5 + X^4 + X^2 + X + 1 \in \F_2[X]$ (hence is irreducible over $\Z$ and $\Q$), has discriminant $667489 = 817^2 = 19^2 \cdot 43^2$ with $19, 43$ prime, and has five distinct real roots. Moreover, $817 = 19 \cdot 43$ satisfies $817 \equiv 1 \pmod{3}$, $817 \equiv 2 \pmod{5}$, and $817 \equiv 1 \pmod{8}$.
+\end{theorem}
+\leanlist{g5_817_root_isUnit, g5_817_irreducible_rat, g5_817_discriminant, g5_817_totally_real, g5_817_p5_only_witness}
+
+\subsection{\texorpdfstring{$p=5$}{p=5}-Only Cyclic Septic for \texorpdfstring{$H_{4348}^+$}{H4348+}}
+
+In \leanid{DarmonVonkH4348Septic.lean}, define $g_{7,4348}(X) = X^7 + X^6 - 19X^5 - 25X^4 + 76X^3 + 126X^2 - 16X - 64 \in \Z[X]$.
+
+\begin{theorem}[$p=5$-only cyclic septic for $H_{4348}^+$]
+$g_{7,4348}$ is monic of degree~$7$, reduces modulo~$3$ to the irreducible polynomial $X^7 + X^6 + 2X^5 + 2X^4 + X^3 + 2X + 2 \in \F_3[X]$ (hence is irreducible over $\Z$ and $\Q$), has discriminant $2104304440115200 = 160^2 \cdot 4348^3 = 2^{16} \cdot 5^2 \cdot 1087^3$ with $1087$ prime, and has seven distinct real roots. Moreover, $4348 = 4 \cdot 1087$ satisfies $4348 \equiv 1 \pmod{3}$, $4348 \equiv 1 \pmod{7}$, and $4348 \equiv 3 \pmod{5}$.
+\end{theorem}
+\leanlist{g7_4348_irreducible_rat, g7_4348_discriminant, g7_4348_totally_real, g7_4348_p5_only_witness}
+
+\subsection{\texorpdfstring{$p=7$}{p=7}-Only Cyclic Quintic and \texorpdfstring{$U_7$}{U7} Resolvent for \texorpdfstring{$H_{1756}^+$}{H1756+}}
+
+In \leanid{DarmonVonkH1756P7OnlyQuintic.lean}, define $g_{5,1756}(X) = X^5 - 2X^4 - 10X^3 + 14X^2 + 21X - 16 \in \Z[X]$, the $U_7$ resolvent
+\begin{align*}
+F_{7,+}^{(1756)}(y) &= 18221780967372269\,y^5 - 41345542996185925\,y^4 - 124603189571982010\,y^3 \\
+&\quad + 287223501706512490\,y^2 + 211679717981180365\,y - 496996210210464293,
+\end{align*}
+and the rational map
+\[
+y_{7,+}^{(1756)}(t) = \frac{373959685963 - 153669227985\,t - 156442197960\,t^2 + 24193408095\,t^3 + 10093979880\,t^4}{111851139379}.
+\]
+
+\begin{theorem}[$p=7$-only cyclic quintic and $U_7$ resolvent for $H_{1756}^+$]
+$g_{5,1756}$ is monic of degree~$5$, reduces modulo~$3$ to the irreducible polynomial $X^5 + X^4 + 2X^3 + 2X^2 + 2 \in \F_3[X]$ (hence is irreducible over $\Z$ and $\Q$), has discriminant $197346304 = 8^2 \cdot 1756^2 = 2^{10} \cdot 439^2$ with $439$ prime, and has five distinct real roots. Moreover:
+\begin{enumerate}
+\item $1756 = 4 \cdot 439$ satisfies $1756 \equiv 1 \pmod{3}$, $1756 \equiv 1 \pmod{5}$, $1756 \equiv 6 \pmod{7}$, and $439 \equiv 7 \pmod{8}$.
+\item The leading coefficient of $F_{7,+}^{(1756)}$ factors as $18221780967372269 = 7^2 \cdot 17^2 \cdot 37^3 \cdot 277 \cdot 293 \cdot 313$, with $277, 293, 313$ prime.
+\item For any field $K$ of characteristic zero and any $t \in K$ with $g_{5,1756}(t) = 0$, we have $F_{7,+}^{(1756)}(y_{7,+}^{(1756)}(t)) = 0$.
+\end{enumerate}
+\end{theorem}
+\leanlist{g5_1756_irreducible_rat, g5_1756_discriminant, g5_1756_totally_real, H1756_p7_only_and_lc_witness, F7p_1756_y7p_of_t_eq_zero}
+
+\subsection{\texorpdfstring{$p=7$}{p=7}-Only Cyclic Septic for \texorpdfstring{$H_{5176}^+$}{H5176+}}
+
+In \leanid{DarmonVonkH5176P7OnlySeptic.lean}, define $g_{7,5176}(X) = X^7 - X^6 - 18X^5 + 6X^4 + 75X^3 + 17X^2 - 18X + 2 \in \Z[X]$.
+
+\begin{theorem}[$p=7$-only cyclic septic for $H_{5176}^+$]
+$g_{7,5176}$ is monic of degree~$7$, reduces modulo~$3$ to the sparse irreducible polynomial $X^7 + 2X^6 + 2X^2 + 2 \in \F_3[X]$ (hence is irreducible over $\Z$ and $\Q$), has discriminant $2271970783657984 = 128^2 \cdot 5176^3$, and has seven distinct real roots. Moreover, $5176 = 8 \cdot 647$ with $647$ prime satisfies $5176 \equiv 1 \pmod{3}$, $5176 \equiv 1 \pmod{5}$, $5176 \equiv 3 \pmod{7}$ (a quadratic non-residue mod~$7$: $a^2 \neq 3$ for all $a \in \F_7$), and the Gross--Zagier leading-coefficient certificate
+\[
+2775477434102678528750706758761 = 7^4 \cdot 13^2 \cdot 127^2 \cdot 163 \cdot 167^2 \cdot 283 \cdot 523 \cdot 787 \cdot 883 \cdot 907,
+\]
+with $28 \cdot 907 < 5 \cdot 5176$.
+\end{theorem}
+\leanlist{g7_5176_irreducible_rat, g7_5176_discriminant_value, g7_5176_totally_real, H5176_p7_only_and_gz_witness}
+
+\section{Scope and Limits of What Is Certified}
+
+Precision about the boundary between certified algebra and external computation is essential for refereeing:
+\begin{itemize}
+\item \textbf{Certified in Lean~4:} Every polynomial identity, power-reduction witness, irreducibility proof over $\F_\ell, \Z, \Q$, exact Euclidean resultant discriminant, prime factorization, primality proof, congruence witness, and real-root separation proof stated above is kernel-checked.
+\item \textbf{Not formalized inside these modules:} The analytic construction of the Darmon--Vonk rigid meromorphic cocycles $J_p^+$ on $\mathcal{H}_p$ and the identification of the roots of $g_{5,817}, g_{7,4348}, g_{5,1756}, g_{7,5176}$ with the full narrow ring class fields (as opposed to their verified algebraic properties, discriminants, and cross-prime isomorphisms) belong to the ambient conjectural framework of \cite{DV2021}.
+\end{itemize}
+
+\section{Reproducibility, Axiom Audit, and Software Availability}
+
+The Lean~4 source files are licensed under the MIT License and pinned to \leanid{leanprover/lean4:v4.36.0} with Mathlib \leanid{v4.36.0} via \leanid{lean-toolchain}, \leanid{lakefile.toml}, and \leanid{lake-manifest.json}. A syntactic scan of \leanid{Bsd389a1/} confirms zero occurrences of \leanid{sorry}, \leanid{admit}, or custom \leanid{axiom} declarations. Referees can rebuild the eight Wall~2 modules directly with:
+\begin{verbatim}
+lake build \
+  Bsd389a1.DarmonVonkH473CrossPrimeP5 \
+  Bsd389a1.DarmonVonkH4757CrossPrimeP5 \
+  Bsd389a1.DarmonVonkH817CrossPrimeP7 \
+  Bsd389a1.DarmonVonkH11021CrossPrimeP7 \
+  Bsd389a1.DarmonVonkH817MonogenicQuintic \
+  Bsd389a1.DarmonVonkH4348Septic \
+  Bsd389a1.DarmonVonkH1756P7OnlyQuintic \
+  Bsd389a1.DarmonVonkH5176P7OnlySeptic
+\end{verbatim}
+and verify the absence of non-standard axioms via \leanid{#print axioms} in Lean~4 (expecting only \leanid{propext}, \leanid{Classical.choice}, and \leanid{Quot.sound}). The \texttt{v1.0.0} software release is prepared for public GitHub hosting with Zenodo DOI archival; placeholders in \leanid{CITATION.cff} should be updated with the live repository URL and minted DOI prior to arXiv submission.
+
+\begin{thebibliography}{9}
+
+\bibitem{DV2021}
+H.~Darmon and J.~Vonk,
+\emph{Singular moduli for real quadratic fields: a rigid analytic approach},
+Duke Math.\ J.\ \textbf{170} (2021), no.~1, 23--93.
+
+\bibitem{GZ1985}
+B.~H.~Gross and D.~B.~Zagier,
+\emph{On singular moduli},
+J.\ Reine Angew.\ Math.\ \textbf{355} (1985), 191--220.
+
+\bibitem{MU2021}
+L.~de Moura and S.~Ullrich,
+\emph{The Lean~4 theorem prover and programming language},
+in \emph{Automated Deduction -- CADE 28}, LNCS \textbf{12699}, Springer (2021), 625--635.
+
+\bibitem{Mathlib2020}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM (2020), 367--381.
+
+\end{thebibliography}
+
+\end{document}

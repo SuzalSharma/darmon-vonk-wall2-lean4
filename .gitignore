@@ -1,0 +1,25 @@
+# Lean 4 / Lake build artifacts
+/.lake
+/build
+*.olean
+*.ilean
+*.trace
+lake-build.log
+
+# Local installers and unrelated documents (not part of the formalization)
+*.exe
+*.docx
+*.zip
+
+# Internal authoring/agent prompt logs
+lean_agent_prompt.md
+lean_agent_*_prompt.md
+lean4_tasks_*_prompts.md
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.zed/
+*.swp
+*.swo
