@@ -69,4 +69,4 @@ grep -rnE '\b(sorry|admit|axiom)\b' Bsd389a1/
 
 ## License & Citation
 
-This software is released under the [MIT License](LICENSE). See [CITATION.cff](CITATION.cff) for structured citation metadata (GitHub repository URL and Zenodo DOI will be added upon the `v1.0.0` release).
+This software is released under the [MIT License](LICENSE). See [CITATION.cff](CITATION.cff) for structured citation metadata. The `v1.0.0` release is hosted at [github.com/SuzalSharma/darmon-vonk-wall2-lean4](https://github.com/SuzalSharma/darmon-vonk-wall2-lean4) (tag [`v1.0.0`](https://github.com/SuzalSharma/darmon-vonk-wall2-lean4/releases/tag/v1.0.0)) and archived on Zenodo with DOI [`10.5281/zenodo.25626872`](https://doi.org/10.5281/zenodo.25626872) (record [`25626872`](https://zenodo.org/records/25626872)).
